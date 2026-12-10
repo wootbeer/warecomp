@@ -1,6 +1,7 @@
 #ifndef __WA_CONFIG_H__
 #define __WA_CONFIG_H__
 
+#include <string>
 #include <cstdint>
 
 #include "librecomp/config.hpp"
@@ -8,6 +9,9 @@
 
 // Game options on the General and Graphics tabs (src/main/game_config.cpp).
 namespace wa::config {
+    // The About tab, last in the menu (src/main/about_config.cpp).
+    void add_about_tab(const std::string& version);
+
     // Local Multiplayer and Mouse Stick on the General tab. Call between
     // recompui::config::create_general_tab() and recompui::config::finalize().
     void add_general_options(recomp::config::Config& general);

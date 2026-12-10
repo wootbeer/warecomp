@@ -730,6 +730,7 @@ int main(int argc, char** argv) {
     recompui::config::create_sound_tab();
     wa::cheats::add_cheats_tabs();
     recompui::config::create_mods_tab();
+    wa::config::add_about_tab(version_string);
     recompui::config::finalize();
     wa::init_mouse_stick();
 
