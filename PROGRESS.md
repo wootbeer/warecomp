@@ -34,12 +34,21 @@ and leave the game's own behaviour, look and balance alone.
 
 ## Next
 
-- Play testing: whole matches, other modes.
-- Steam Deck: ready to release, not tried on a Deck yet. The Linux package works from a
-  fresh install at 1280x800, fullscreen by default on a Deck, with Add to Steam and its icon
-  (STATUS.md round 27).
-- Android: plays on the owner's device with a controller (android/README.md, PLAN.md);
-  the on-screen N64 controller works too (owner).
+- Released: 0.1.0 Beta (all platforms), 0.1.1 (Android fixes, all platforms), 0.1.2-0.1.4
+  (Android only: older Adreno drivers, Xbox controllers). STATUS.md rounds 30-36.
+- Play testing: whole matches, other modes (missions, training, multiplayer).
+- Steam Deck: ready, not tried on a Deck yet (STATUS.md round 27).
+- Android, open:
+  - Mid-range phones run at about 51-59 fps of 60 (the frame's chain of threads, round 33).
+  - Slow first start on older phones: RT64 compiles its shader library at every start; a
+    saved Vulkan pipeline cache would help.
+  - The Xbox controller fix (round 36) and the older-Adreno fix (round 35) are confirmed
+    only by the one player's reports so far.
+- Left from the release review (round 30), none seen in play: no capacity check on the extra
+  display-list commands; fiber stacks without guard pages; the Android file picker waits
+  without a timeout if the activity is recreated.
+- Not done: N64Recomp's division-by-zero patch from snprecomp (needs N64Recomp rebuilt and
+  the game code regenerated; no division by zero seen in this game yet).
 
 ## Not planned yet
 

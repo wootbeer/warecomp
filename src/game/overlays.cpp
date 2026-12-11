@@ -54,7 +54,11 @@ void wa_clear_initial_overlays(uint8_t* rdram, recomp_context*) {
     unload_overlays(kInitialStart, kInitialSpan);
 }
 
+extern "C" void wa_coro_abandon_all(); // coroutines.cpp
+
 extern "C" void wa_load_overlay(uint32_t rom, uint32_t size) {
+    // The match's coroutines can't outlive its code.
+    wa_coro_abandon_all();
     unload_overlays(kOverlayRam, kOverlaySpan);
     load_overlays(rom, kOverlayRam, size);
 }

@@ -31,9 +31,10 @@ included.** You need your own dump of the game to build or play this.
 - Local Multiplayer setting, a controller for each player (untested so far).
 - CRT, Scanlines and LCD screen filters, and bloom.
 - Add to Steam from the launcher, with artwork.
-- Restart from the menu.
+- Restart from the menu, and an About tab with the credits.
 - Android: plays with a controller or a handheld's own controls, and an
-  on-screen N64 controller with adjustable size and opacity.
+  on-screen N64 controller with adjustable size and opacity. Runs its busiest
+  threads on the phone's fast cores, for mid-range phones.
 
 ## Game Files
 You need your own data file: Worms Armageddon (USA) (En,Fr,Es).
@@ -57,10 +58,16 @@ Get the latest build from the [Releases](https://github.com/wootbeer/warecomp/re
   `WormsArmageddonRecompiled.sh`.
 - **Android:** install `WormsArmageddonRecompiled-<version>-android.apk` (allow
   installs from your browser or file manager when asked). Needs Android 9 or
-  newer, a 64-bit ARM device and Vulkan with descriptor indexing (older Mali
-  GPUs, like the Mali-G52, lack it). On first start, **Load ROM** opens the
-  system file picker; the ROM is copied into the app, so it's needed only once.
-  Updates work with Obtainium.
+  newer, a 64-bit ARM device and Vulkan; some older GPUs, like the Mali-G52,
+  can't run the renderer. On first start, **Load ROM** opens the system file
+  picker; the ROM is copied into the app, so it's needed only once. Updates
+  work with Obtainium.
+  - Slower phone? On the Graphics tab, set **Resolution** to **Original** and
+    **Framerate** to **Original**.
+  - On phones with older Adreno drivers (like a Moto G60 on Android 12) the
+    screen stays black for about 10 seconds at start before the logos.
+  - Something wrong? Long-press the app icon, **Share log**, and send it with
+    your report.
 
 ## Steam Deck
 In Desktop Mode:
