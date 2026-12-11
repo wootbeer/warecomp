@@ -34,6 +34,7 @@
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <Windows.h>
+#include <TlHelp32.h>
 #include "SDL.h"
 #include "SDL_syswm.h"
 #else
@@ -127,6 +128,37 @@ static RspUcodeFunc* get_rsp_microcode(const OSTask* task) {
 // window;` and reads it directly -- not `static`, needs external linkage.
 SDL_Window* window = nullptr;
 
+#if defined(_WIN32)
+// DS4Windows (a tool that shows a PlayStation controller to Windows as an Xbox one) holds the
+// real controller; when HidHide isn't hiding it, SDL sees it twice plus the virtual Xbox pad, and
+// SDL's own PlayStation driver opening the controller DS4Windows already holds closed the game
+// at launch (a report on another N64 port, fixed there the same way). While DS4Windows runs, that
+// driver is off: the controller still works through the virtual Xbox pad. Without DS4Windows,
+// PlayStation controllers keep SDL's driver (rumble, gyro, light bar). SDL_JOYSTICK_HIDAPI_PS4 /
+// _PS5 set in the environment still override this.
+static void avoid_ds4windows_conflict() {
+    HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snapshot == INVALID_HANDLE_VALUE) {
+        return;
+    }
+    bool running = false;
+    PROCESSENTRY32W entry{};
+    entry.dwSize = sizeof(entry);
+    for (BOOL more = Process32FirstW(snapshot, &entry); more; more = Process32NextW(snapshot, &entry)) {
+        if (_wcsicmp(entry.szExeFile, L"DS4Windows.exe") == 0) {
+            running = true;
+            break;
+        }
+    }
+    CloseHandle(snapshot);
+    if (running) {
+        SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_PS4, "0");
+        SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_PS5, "0");
+        fprintf(stderr, "[WA] DS4Windows is running: SDL's own PlayStation controller driver is off\n");
+    }
+}
+#endif
+
 static ultramodern::gfx_callbacks_t::gfx_data_t create_gfx() {
 
     SDL_SetHint(SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH, "1");
@@ -194,6 +226,9 @@ static ultramodern::gfx_callbacks_t::gfx_data_t create_gfx() {
 #endif
     SDL_SetHint(SDL_HINT_GAMECONTROLLERCONFIG_FILE, controller_db.c_str());
 
+#if defined(_WIN32)
+    avoid_ds4windows_conflict();
+#endif
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER | SDL_INIT_JOYSTICK | SDL_INIT_HAPTIC) != 0) {
         exit_error("Failed to initialize SDL2: %s", SDL_GetError());
     }
