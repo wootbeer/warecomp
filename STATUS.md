@@ -16,7 +16,8 @@ way, so it has the same exposure.
 (a process snapshot), the hints SDL_HINT_JOYSTICK_HIDAPI_PS4 and _PS5 are set to 0 and the
 log says so; the controller then works through the virtual Xbox pad. Without DS4Windows,
 PlayStation controllers keep SDL's driver (rumble, gyro, light bar). Environment variables
-still override the hints. Not compiled here (Windows only); untested with DS4Windows.
+still override the hints. Built by the owner on Windows: compiles and plays, and the About
+tab's buttons open the pages. Untested with DS4Windows running.
 
 The same report's second note, stdout and stderr redirected to one log file with "w" and "a"
 overwriting each other's lines, doesn't apply: this port writes no log file on PC (its only
