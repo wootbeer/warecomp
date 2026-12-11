@@ -3,6 +3,27 @@
 How each piece of the port was found and fixed, newest first. PROGRESS.md
 has the short version.
 
+## 2026-12-11, round 38: Android: compiled pipelines kept between runs
+
+Slow first start on older phones (the Moto G60 took up to a minute before the game began): plume
+passed no `VkPipelineCache`, so every start compiled RT64's shader library and the saved game
+shaders again, and Android drivers don't reliably keep compiled pipelines themselves.
+
+**Change** (plume 0014, Android only): a `VkPipelineCache` made at device creation from
+`rt64-pipeline-cache.bin` in the working folder (the app's storage) and passed to every compute
+and graphics pipeline. A thread saves it every 5 s when pipelines were made since the last save
+(apps are often killed rather than closed), and the device saves it once more when it's
+released; each save goes whole to a temporary file that's then renamed. A file is only given to
+the driver if its header matches this GPU and driver (header size and version, vendor, device,
+cache UUID); otherwise the cache starts empty. The log says which. Desktop drivers keep their own
+caches, so nothing changes on PC.
+
+**Tested** (the code switched on for a Linux build temporarily; lavapipe stores no pipelines in
+its cache, so the file is the 32-byte header and the speed-up can't be measured here): no file:
+"new", and the file is written; the next start: "loaded from the last run"; a corrupt file:
+"from another GPU or driver, started afresh", and the game runs. Android builds. Untested on a
+phone.
+
 ## 2026-12-11, round 37: DS4Windows on Windows (from another port)
 
 Reported on another N64 port (its issue 7, fixed in that port's `avoid_ds4windows_conflict`):
