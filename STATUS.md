@@ -3,6 +3,48 @@
 How each piece of the port was found and fixed, newest first. PROGRESS.md
 has the short version.
 
+## 2026-12-11, round 38: Android: compiled pipelines kept between runs
+
+Slow first start on older phones (the Moto G60 took up to a minute before the game began): plume
+passed no `VkPipelineCache`, so every start compiled RT64's shader library and the saved game
+shaders again, and Android drivers don't reliably keep compiled pipelines themselves.
+
+**Change** (plume 0014, Android only): a `VkPipelineCache` made at device creation from
+`rt64-pipeline-cache.bin` in the working folder (the app's storage) and passed to every compute
+and graphics pipeline. A thread saves it every 5 s when pipelines were made since the last save
+(apps are often killed rather than closed), and the device saves it once more when it's
+released; each save goes whole to a temporary file that's then renamed. A file is only given to
+the driver if its header matches this GPU and driver (header size and version, vendor, device,
+cache UUID); otherwise the cache starts empty. The log says which. Desktop drivers keep their own
+caches, so nothing changes on PC.
+
+**Tested** (the code switched on for a Linux build temporarily; lavapipe stores no pipelines in
+its cache, so the file is the 32-byte header and the speed-up can't be measured here): no file:
+"new", and the file is written; the next start: "loaded from the last run"; a corrupt file:
+"from another GPU or driver, started afresh", and the game runs. Android builds. Untested on a
+phone.
+
+## 2026-12-11, round 37: DS4Windows on Windows (from another port)
+
+Reported on another N64 port (its issue 7, fixed in that port's `avoid_ds4windows_conflict`):
+on Windows with DS4Windows running and HidHide not hiding the real controller, the game closed
+at launch. SDL saw the PlayStation controller twice plus DS4Windows' virtual Xbox 360 pad, and
+SDL's own HIDAPI PlayStation driver opening the controller DS4Windows already held crashed;
+SDL_JOYSTICK_HIDAPI_PS4=0 and _PS5=0 fixed it for the reporter. This port starts SDL the same
+way, so it has the same exposure.
+
+**Change** (`src/main/main.cpp`, Windows): just before SDL_Init, if DS4Windows.exe is running
+(a process snapshot), the hints SDL_HINT_JOYSTICK_HIDAPI_PS4 and _PS5 are set to 0 and the
+log says so; the controller then works through the virtual Xbox pad. Without DS4Windows,
+PlayStation controllers keep SDL's driver (rumble, gyro, light bar). Environment variables
+still override the hints. Built by the owner on Windows: compiles and plays, and the About
+tab's buttons open the pages. Untested with DS4Windows running.
+
+The same report's second note, stdout and stderr redirected to one log file with "w" and "a"
+overwriting each other's lines, doesn't apply: this port writes no log file on PC (its only
+freopen is to the console for --help), and Android's log.txt is written by one reader of one
+pipe that both streams go to.
+
 ## 2026-11-24, round 36: Xbox Series X controller on Android (wired): wrong axes
 
 **Report** (the Moto G60 user, 0.1.3, now running): remapping an action to a trigger catches a

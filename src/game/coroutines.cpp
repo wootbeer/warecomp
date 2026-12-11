@@ -27,6 +27,8 @@
 // the registers the game's setjmp does. Everything in N64 memory (the carved
 // stack, the stack slots, the object's state fields) is written as the
 // original code writes it.
+#include <algorithm>
+#include <vector>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -142,6 +144,8 @@ namespace {
         // The coroutine where it yielded (the game's obj + 0x88).
         SavedRegs co_regs{};
         bool finished = false;
+        // Left over from a match whose code was unloaded (wa_coro_abandon_all): never resumed again.
+        bool stale = false;
         uint8_t* rdram = nullptr;
         recomp_context* ctx = nullptr;
         gpr obj = 0;
@@ -161,6 +165,8 @@ namespace {
 
     // By object address. Only touched from the game thread that runs the match.
     std::unordered_map<uint32_t, Coroutine*> coroutines;
+    // The coroutines being run right now, innermost last (a body can start or resume another).
+    std::vector<Coroutine*> running;
 
     void destroy(Coroutine* co) {
 #if defined(_WIN32)
@@ -187,6 +193,7 @@ namespace {
 
     // Into the coroutine: from start, or to resume it (longjmp(obj + 0x88, 1)).
     void switch_to_coroutine(Coroutine* co) {
+        running.push_back(co);
 #if defined(_WIN32)
         co->caller_fiber = GetCurrentFiber();
         SwitchToFiber(co->fiber);
@@ -248,9 +255,14 @@ namespace {
     // resumed it: that side's registers, as its longjmp would restore them,
     // and the fiber freed if the body has finished.
     void back_in_caller(uint8_t* rdram, recomp_context* ctx, uint32_t key, Coroutine* co) {
+        if (!running.empty() && running.back() == co) {
+            running.pop_back();
+        }
         load_regs(ctx, co->caller_regs);
-        if (co->finished) {
-            coroutines.erase(key);
+        if (co->finished || co->stale) {
+            if (auto it = coroutines.find(key); it != coroutines.end() && it->second == co) {
+                coroutines.erase(it);
+            }
             destroy(co);
         }
         (void)rdram;
@@ -379,4 +391,27 @@ extern "C" void wa_coro_resume(uint8_t* rdram, recomp_context* ctx) {
 
     back_in_caller(rdram, ctx, key, co);
     ctx->r2 = 1;
+}
+
+// When the match overlay is swapped out (src/game/overlays.cpp): coroutines still waiting to be
+// resumed belong to code that's gone, so none of them can run again, and each would keep its 1 MB
+// stack until an object at the same address started a new one. A safety net: quitting a match
+// from its pause menu leaves none (checked on desktop: 0 alive at each swap). The ones not running
+// are freed now; one running (a swap made from inside its body) is freed once it switches out.
+extern "C" void wa_coro_abandon_all() {
+    int freed = 0;
+    for (auto it = coroutines.begin(); it != coroutines.end();) {
+        Coroutine* co = it->second;
+        if (std::find(running.begin(), running.end(), co) != running.end()) {
+            co->stale = true;
+            ++it;
+            continue;
+        }
+        destroy(co);
+        it = coroutines.erase(it);
+        freed++;
+    }
+    if (freed > 0) {
+        std::fprintf(stderr, "[WA] %d coroutines left from the last match freed\n", freed);
+    }
 }
