@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.5 Beta] - 2026-12-11
+
+### Added
+- About tab in the settings: what this is, credits, and links to the project.
+- Android: faster starts after the first. Compiled graphics shaders are kept
+  between runs, so later starts skip compiling them again.
+
+### Fixed
+- Windows: the game could close at launch with DS4Windows running (a
+  PlayStation controller seen twice). While DS4Windows runs, the controller
+  is used through its virtual Xbox pad.
+
 ## [0.1.4 Beta] - 2026-11-24
 
 ### Fixed
