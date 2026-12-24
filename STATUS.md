@@ -3,6 +3,29 @@
 How each piece of the port was found and fixed, newest first. PROGRESS.md
 has the short version.
 
+## 2026-12-24, round 40: the mod installer stays in the mods folder (from millianhero)
+
+**The hole:** installing a zip from the Mods tab (`start_package_mod_installation`, recompui's
+ui_mod_installer.cpp) joined each entry's full name to the mods folder, for .nrm, .rtz and library
+files (.dll, .so). An entry named "../../x.dll" was written outside it. Confirmed with a test zip
+and a small program calling the real installer (not in the repo): "../../" landed two folders up,
+an absolute path in /tmp. In every release up to 0.1.5.
+
+**Fix** (lib-patches/RecompFrontend/0030, after millianhero's 0033): only the part of the name after
+the last "/", "\" or ":" is used; empty names (folders) and macOS's "._" files are skipped; a second
+entry ending up with the same name is refused with a message. Added here: names are compared
+ignoring case (A-Z), as Windows would write both to one file. Zips with their mods in a folder
+install too; they failed before, as the folder didn't exist.
+
+**File dialogs** (rt64 0046, millianhero's 0034, and the same in src/main/main.cpp): NFD_Quit() only if
+NFD_Init() succeeded. It aborts otherwise with the portal dialogs on Linux without a session bus;
+this port builds the GTK ones, whose NFD_Quit() does nothing, so it wasn't affected.
+
+**Tested** (Linux, before and after on the same zips): "../../", absolute, "..\..\" and "C:" names
+stay in the folder; mods in a folder with a library and macOS extras; duplicates, also differing
+in case; an ordinary zip with a Japanese name. Not tested: Windows, Android, through the menu's
+file picker. The dialog change is only compiled.
+
 ## 2026-12-24, round 39: RT64 texture packs (.rtz) load (from snprecomp)
 
 Found in Sin and Punishment Recompiled (its commit 086ed83). recompui can load .rtz packs and the

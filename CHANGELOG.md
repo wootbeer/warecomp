@@ -7,6 +7,12 @@
   and off and drag them into another order while the game runs. They could be
   installed before, but were then skipped and never listed.
 
+### Fixed
+- Security: installing a mod zip from the Mods tab could write files outside the
+  mods folder, if the zip was made to do that. Files now always go in the mods
+  folder.
+- Mod zips with the mods inside a folder install. They failed before.
+
 ## [0.1.5 Beta] - 2026-12-11
 
 ### Added

@@ -1,0 +1,33 @@
+File dialogs are closed only if they were opened (millianhero's 0034).
+
+NFD_Init() fails with the portal dialogs on Linux without a session bus, and NFD_Quit() then
+aborts at exit. This port builds the GTK dialogs, whose NFD_Quit() does nothing, so it wasn't
+affected; this keeps it so if that changes.
+
+--- a/src/gui/rt64_file_dialog.cpp
++++ b/src/gui/rt64_file_dialog.cpp
+@@ -9,16 +9,22 @@
+ #include <nfd.h>
+ 
+ namespace RT64 {
++    static bool nfdStarted = false;
++
+     // FileDialog
+ 
+     std::atomic<bool> FileDialog::isOpen = false;
+ 
+     void FileDialog::initialize() {
+-        NFD_Init();
++        // With the portal dialogs it fails on Linux without a session bus, and NFD_Quit() then aborts.
++        nfdStarted = (NFD_Init() == NFD_OKAY);
+     }
+ 
+     void FileDialog::finish() {
+-        NFD_Quit();
++        if (nfdStarted) {
++            NFD_Quit();
++            nfdStarted = false;
++        }
+     }
+ 
+     static std::vector<nfdnfilteritem_t> convertFilters(const std::vector<FileFilter> &filters) {
