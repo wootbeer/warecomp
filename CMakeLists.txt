@@ -102,7 +102,7 @@ wa_apply_lib_patches(plume lib/rt64/src/contrib/plume)
 wa_apply_lib_patches(RecompFrontend)
 
 # Netplay isn't part of this port yet (btgarecomp's src/netplay/ and its
-# runtime patches, lib-patches/N64ModernRuntime/, are left out).
+# runtime patches are left out).
 
 add_subdirectory(${CMAKE_SOURCE_DIR}/lib/rt64 ${CMAKE_BINARY_DIR}/rt64)
 
@@ -122,6 +122,8 @@ endif()
 
 set(BUILD_SHARED_LIBS OFF)
 
+# Runtime fixes (lib-patches/N64ModernRuntime/): file names of mods without a mod.json.
+wa_apply_lib_patches(N64ModernRuntime)
 # Recompiler fixes (lib-patches/N64Recomp/): recomp.h's float-to-int conversions on ARM64.
 wa_apply_lib_patches(N64Recomp lib/N64ModernRuntime/N64Recomp)
 add_subdirectory(${CMAKE_SOURCE_DIR}/lib/N64ModernRuntime)

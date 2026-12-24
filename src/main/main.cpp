@@ -56,6 +56,7 @@
 
 #include "librecomp/game.hpp"
 #include "librecomp/helpers.hpp"
+#include "librecomp/mods.hpp"
 
 #include "wa_config.h"
 #include "wa_cheats.h"
@@ -695,6 +696,30 @@ static void launcher_update(recompui::LauncherMenu*) {
 #endif
 }
 
+// RT64 texture packs (.rtz: a zip with an rt64.json). recompui loads them, but the mod loader only
+// knows the .nrm format by itself: without this, .rtz files in the mods folder were skipped as
+// "non-mod". A pack needs no mod.json (it's then named after its file and on by default), and can be
+// turned on and off while the game runs. An .nrm mod with an rt64.json gets its textures too.
+static void register_texture_pack_type() {
+    const recomp::mods::ModContentType type{
+        .content_filename = "rt64.json",
+        .allow_runtime_toggle = true,
+        .on_enabled = [](recomp::mods::ModContext& context, const recomp::mods::ModHandle& mod) {
+            recompui::renderer::enable_texture_pack(context, mod);
+        },
+        .on_disabled = [](recomp::mods::ModContext&, const recomp::mods::ModHandle& mod) {
+            recompui::renderer::disable_texture_pack(mod);
+        },
+        .on_reordered = [](recomp::mods::ModContext&) {
+            recompui::renderer::trigger_texture_pack_update();
+        },
+    };
+    const recomp::mods::ModContentTypeId id = recomp::mods::register_mod_content_type(type);
+    if (!recomp::mods::register_mod_container_type("rtz", { id }, false)) {
+        fprintf(stderr, "Couldn't register the .rtz texture pack format.\n");
+    }
+}
+
 int main(int argc, char** argv) {
 #if defined(__ANDROID__)
     // Logs to logcat and log.txt, the renderer's window after a trip to the background, and the
@@ -776,6 +801,8 @@ int main(int argc, char** argv) {
         runtime_argv.push_back(arg.data());
     }
     runtime_argv.push_back(nullptr);
+
+    register_texture_pack_type();
 
     // The menu's Restart button and the quit prompt's Restart choice (src/main/restart.cpp).
     wa::restart::install(argc, argv);

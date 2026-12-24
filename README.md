@@ -81,6 +81,12 @@ Then play it from Gaming Mode. It starts fullscreen on a Deck and fills the
 16:10 screen. For longer battery life, set **Framerate** to **Original** and
 use a lower **Resolution** or no **MSAA** (Graphics tab).
 
+## Texture Packs
+RT64 texture packs (`.rtz`): in Settings > Mods, press **Install Mods** before
+starting the game, or put the file in the `mods` folder. They can be turned on
+and off, and dragged into another order, while the game runs; the higher one in
+the list wins.
+
 ## Command line
 
 | Option | What it does |

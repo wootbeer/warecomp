@@ -3,6 +3,33 @@
 How each piece of the port was found and fixed, newest first. PROGRESS.md
 has the short version.
 
+## 2026-12-24, round 39: RT64 texture packs (.rtz) load (from snprecomp)
+
+Found in Sin and Punishment Recompiled (its commit 086ed83). recompui can load .rtz packs and the
+Mods tab's installer accepts them, but the project has to register the format with librecomp, and
+this one never did: the log said "Skipping non-mod" and the Mods tab stayed empty.
+
+- `register_texture_pack_type()` (`src/main/main.cpp`, before `recomp::start`): the rt64.json
+  content type, toggled at runtime, and the rtz container, with no mod.json needed. An .nrm with an
+  rt64.json gets its textures too.
+- lib-patches/N64ModernRuntime/0001 (snprecomp's 0003; the first patch to that submodule, so
+  CMakeLists.txt now applies the folder): a pack without a mod.json is named after its file with
+  `stem().string()`, which on Windows throws for characters outside the system's code page and
+  could stop the game at launch. UTF-8 now, there and for the mod's settings file.
+
+**Tested** (Linux, software Vulkan), without the ROM: a small stand-in for the game's entry point
+(not in the repo) drew made-up textures through the real launcher, mod loader and patched RT64:
+three S2DEX sprites (OBJ_LDTX_RECT), a plain texture rectangle and an S2DEX background (BG_1CYC).
+Hashes from a gdb breakpoint on `RT64::TextureCache::queueGPUUploadTMEM`; packs of flat colours.
+On the same files the build without the registration skipped all three packs; with it they're
+listed and replace the textures; off, on and dragged into another order in the running game (the
+higher one wins); order and on/off kept after a restart; a pack with a Japanese name loads (the
+menu's font has no Japanese letters: boxes); an .nrm with only a mod.json still loads.
+
+Not tested: the real game's textures, Windows (the file name fix is for it), Android, the Install
+Mods file picker, an .nrm with code. No netplay here. Worth knowing for pack makers: RT64 patch 0029
+draws a background's last line separately, so a background has a second, one-line texture.
+
 ## 2026-12-11, round 38: Android: compiled pipelines kept between runs
 
 Slow first start on older phones (the Moto G60 took up to a minute before the game began): plume
